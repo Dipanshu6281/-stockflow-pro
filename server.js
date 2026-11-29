@@ -48,6 +48,10 @@ app.post('/api/catalog/:type',admin,wrap(async(req,res)=>{
  const type=req.params.type;need(['categories','suppliers','customers'].includes(type),'Invalid catalog');const name=label(req.body?.name);need(name,'Enter a fictional name');
  await mutate(d=>{need(d[type].length<100,'Demo catalog limit reached');need(!d[type].some(x=>x.toLowerCase()===name.toLowerCase()),'Already exists');return {state:{...d,[type]:[...d[type],name]},value:true}});res.status(201).json({ok:true});
 }));
+app.post('/api/sample',admin,wrap(async(req,res)=>{
+ const sample=[['Notebook','DEMO-001','890000000001','Stationery',6500,4000,30,5,12],['Desk pen','DEMO-002','890000000002','Stationery',2500,1200,45,10,18],['Storage box','DEMO-003','890000000003','Home',19900,12000,4,5,18],['Water bottle','DEMO-004','890000000004','Home',24900,15000,20,5,18],['Canvas pouch','DEMO-005','890000000005','Accessories',12900,7500,12,4,5],['USB cable','DEMO-006','890000000006','Accessories',29900,17000,3,5,18]].map(([name,sku,barcode,category,price,cost,stock,low,gst])=>({id:randomUUID(),name,sku,barcode,category,price,cost,stock,low,gst,supplier:'Sample Supplier',active:true}));
+ await mutate(d=>{need(!d.products.length&&!d.sales.length,'Sample inventory is available only for an empty store');const categories=[...new Set([...d.categories,...sample.map(p=>p.category)])],suppliers=[...new Set([...d.suppliers,'Sample Supplier'])],customers=[...new Set([...d.customers,'Sample Customer'])];need(categories.length<=100&&suppliers.length<=100&&customers.length<=100,'Demo catalog limit reached');return {state:{...d,products:sample,categories,suppliers,customers},value:true}});res.status(201).json({ok:true});
+}));
 app.post('/api/products',admin,wrap(async(req,res)=>{
  const b=req.body||{},name=label(b.name),sku=label(b.sku,40),barcode=label(b.barcode,40)||'',id=randomUUID();
  need(name&&sku&&int(b.price,1,100000000)&&int(b.cost,0,100000000)&&int(b.stock,0,100000)&&int(b.low,0,100000)&&rates.includes(b.gst),'Invalid product fields');
